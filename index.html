@@ -7,8 +7,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>Tutor — Official Guitar Chords &amp; Play-Along Studio</title>
+  <meta name="apple-mobile-web-app-title" content="Tutor Studio" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icons/tutor.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/tutor-180.png" />
+  <script src="/install.js" defer></script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" crossorigin="anonymous"></script>
   <style>
     :root {
       --bg-deep: #0f0e0d;
@@ -56,6 +61,8 @@
       background-color: #f59e0b !important;
       color: #0c0a09 !important;
     }
+    #btn-install-app[hidden] { display: none; }
+    #install-dialog::backdrop { background: rgb(15 14 13 / 80%); }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -114,12 +121,35 @@
           <span>Tuner</span>
         </button>
       </nav>
-      <button id="btn-download-app" class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-stone-200 border border-stone-700 text-xs font-semibold transition-colors shrink-0" title="Download standalone Tutor app HTML for offline/mobile use">
-        <i data-lucide="download" class="w-3.5 h-3.5 text-amber-400"></i>
-        <span>Save App</span>
+      <button id="btn-install-app" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-stone-100 border border-stone-700 text-xs font-semibold transition-colors shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400" aria-label="Install Tutor Studio">
+        <i data-lucide="download" class="w-3.5 h-3.5 text-amber-400" aria-hidden="true"></i>
+        <span>Install</span>
       </button>
     </div>
   </header>
+
+  <dialog id="install-dialog" aria-labelledby="install-title" aria-describedby="install-description" class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-stone-700 bg-[#1a1715] p-5 text-stone-100 shadow-2xl">
+    <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-amber-300">Tutor Studio</p>
+    <h2 id="install-title" class="text-xl font-extrabold">Practice from your home screen</h2>
+    <p id="install-description" class="mt-2 text-sm text-stone-300">Install from your browser to open Tutor Studio without searching for the site each time.</p>
+    <dl class="mt-4 divide-y divide-stone-800 rounded-xl border border-stone-800 bg-stone-950/50 px-3 text-xs">
+      <div class="py-2.5">
+        <dt class="mb-1 font-bold text-white">iPhone or iPad</dt>
+        <dd class="leading-relaxed text-stone-300">In Safari, tap Share, then Add to Home Screen. Turn on Open as Web App if shown, then tap Add.</dd>
+      </div>
+      <div class="py-2.5">
+        <dt class="mb-1 font-bold text-white">Mac in Safari</dt>
+        <dd class="leading-relaxed text-stone-300">Choose File, then Add to Dock.</dd>
+      </div>
+      <div class="py-2.5">
+        <dt class="mb-1 font-bold text-white">Chrome or Edge</dt>
+        <dd class="leading-relaxed text-stone-300">Open the browser menu and look for Install app, Install this site as an app, or Add to Home screen.</dd>
+      </div>
+    </dl>
+    <form method="dialog" class="mt-4 flex justify-end">
+      <button type="submit" autofocus class="rounded-lg bg-amber-500 px-4 py-2 text-xs font-bold text-stone-950 hover:bg-amber-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400">Done</button>
+    </form>
+  </dialog>
 
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-300 bg-stone-900 border border-amber-500/40 text-stone-100 px-4 py-2.5 rounded-xl shadow-2xl text-sm font-medium flex items-center gap-2">
@@ -2737,7 +2767,7 @@
 
       // Spacebar Play/Pause
       document.addEventListener('keydown', e => {
-        if (e.code === 'Space' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+        if (e.code === 'Space' && !e.target.closest('#btn-install-app, #install-dialog') && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
           e.preventDefault();
           togglePlay();
         }
@@ -3157,6 +3187,12 @@
       async function searchNewSongs(query) {
         const statusEl = document.getElementById('discover-status');
         const grid = document.getElementById('discover-results');
+        const offlineMessage = 'Live song search needs an internet connection. You can still play built-in songs or upload an audio file.';
+        if (!navigator.onLine) {
+          statusEl.textContent = offlineMessage;
+          grid.innerHTML = '';
+          return;
+        }
         statusEl.textContent = `Searching catalog for "${query}"...`;
         grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-stone-400">Fetching live tracks...</div>`;
         try {
@@ -3193,7 +3229,9 @@
           }).join('');
           grid._tracks = tracks;
         } catch (err) {
-          statusEl.textContent = 'Could not reach the live song catalog right now. You can still paste any YouTube URL or upload an MP3.';
+          statusEl.textContent = navigator.onLine
+            ? 'Could not reach the live song catalog right now. You can still paste any YouTube URL or upload an MP3.'
+            : offlineMessage;
           grid.innerHTML = '';
         }
       }
@@ -3269,19 +3307,6 @@
         selectSong(newSong.id);
         switchTab('player');
         showToast(`Loaded "${track.trackName}" by ${track.artistName}!`);
-      });
-
-      // Save App Button (downloads standalone HTML for mobile/desktop)
-      document.getElementById('btn-download-app').addEventListener('click', () => {
-        const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-        const blob = new Blob([html], { type: 'text/html' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'Tutor-Studio.html';
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast('Saved Tutor-Studio.html to your device!');
       });
 
       // Load initial trending acoustic songs in Discover tab
